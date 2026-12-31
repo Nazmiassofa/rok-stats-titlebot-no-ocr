@@ -15,6 +15,7 @@ Commands:
   python calibration_tool.py --test    - Test navigation sequence
 """
 
+import os
 import sys
 import subprocess
 import time
@@ -23,16 +24,24 @@ from pathlib import Path
 # Add paths
 sys.path.insert(0, str(Path(__file__).parent))
 from dummy_root import get_app_root
+import waydroid_device
 
 
 def get_adb_path():
     """Get the path to ADB executable."""
+    if sys.platform.startswith("linux") or os.getenv("ROK_ADB_PATH"):
+        return waydroid_device.adb_path()
     root = get_app_root()
     return str(root / "deps" / "platform-tools" / "adb.exe")
 
 
 def get_device():
     """Find connected ADB device."""
+    if sys.platform.startswith("linux"):
+        return waydroid_device.connect()[-1]
+    configured = os.getenv("ROK_DEVICE_SERIAL") or os.getenv("ANDROID_SERIAL")
+    if configured:
+        return configured
     adb = get_adb_path()
     result = subprocess.run([adb, "devices"], capture_output=True, text=True)
     
@@ -44,10 +53,10 @@ def get_device():
 
 
 def take_screenshot(name: str = "calibration_screenshot") -> Path | None:
-    """Capture screenshot from BlueStacks."""
+    """Capture screenshot from the Android device."""
     device = get_device()
     if not device:
-        print("No device connected. Make sure BlueStacks is running.")
+        print("No device connected. Check the Android session and ADB connection.")
         return None
     
     adb = get_adb_path()
@@ -55,6 +64,10 @@ def take_screenshot(name: str = "calibration_screenshot") -> Path | None:
     output_path = root / f"{name}.png"
     
     try:
+        if sys.platform.startswith("linux"):
+            waydroid_device.capture((adb, "-s", device), output_path)
+            print(f"Screenshot saved: {output_path}")
+            return output_path
         # Capture on device
         subprocess.run([adb, "-s", device, "shell", "screencap", "-p", "/sdcard/screen.png"], 
                       check=True, capture_output=True)
@@ -97,7 +110,7 @@ def test_navigation():
     print("NAVIGATION TEST")
     print("="*60)
     print("\nThis will test each navigation step.")
-    print("Watch BlueStacks and verify each action works correctly.\n")
+    print("Watch the Android display and verify each action works correctly.\n")
     
     device = get_device()
     if not device:
@@ -246,7 +259,7 @@ def simple_mode():
 if __name__ == "__main__":
     print("="*60)
     print("RoK Remote Bot - UI Calibration Tool")
-    print("Resolution: 1600x900")
+    print("Reference coordinates: 1600x900")
     print("="*60)
     
     args = sys.argv[1:]

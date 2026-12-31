@@ -36,6 +36,26 @@ Three things, all in one place:
   this game and I want the next person to have an easier time than I
   did.
 
+## Waydroid on Linux
+
+With a running Waydroid session, Python 3 and Android platform-tools on PATH,
+run the following from the repository root:
+
+```sh
+python3 RokTracker/waydroid_device.py
+python3 RokTracker/waydroid_device.py --wait
+python3 RokTracker/waydroid_device.py --screenshot /tmp/rok-display.png
+python3 RokTracker/calibration_tool.py --simple
+```
+
+The first command discovers the session IP, connects ADB, and reports the display
+size and game process status. The second waits until the user opens RoK and then
+exits. The screenshot and calibration commands use native display coordinates.
+Compare these with the existing 1600×900 calibration before using saved positions.
+Set `ROK_ADB_PATH` to select another ADB binary or `ROK_DEVICE_SERIAL` to select
+a device explicitly. These commands operate on the Android display and process
+status. Live chat ingestion and title assignment are unverified on Waydroid.
+
 ## Quick start (stats dashboard only)
 
 If you only want the web dashboard running locally, with no emulator
